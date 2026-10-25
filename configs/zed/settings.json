@@ -7,6 +7,13 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+    "colorize_brackets": true,
+    "indent_guides": {
+        "background_coloring": "disabled"
+    },
+    "vim": {
+        "toggle_relative_line_numbers": false
+    },
     "icon_theme": {
         "mode": "system",
         "light": "Zed (Default)",
