@@ -7,60 +7,57 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
-    "colorize_brackets": true,
-    "indent_guides": {
-        "background_coloring": "disabled"
+  "colorize_brackets": true,
+  "indent_guides": {
+    "background_coloring": "disabled",
+  },
+  "icon_theme": {
+    "mode": "system",
+    "light": "Zed (Default)",
+    "dark": "Material Icon Theme",
+  },
+  "preview_tabs": {
+    "enabled": false,
+  },
+  "inline_code_actions": false,
+  "cli_default_open_behavior": "new_window",
+  "inlay_hints": {
+    "show_background": true,
+    "enabled": true,
+  },
+  "proxy": "",
+  "disable_ai": true,
+  "toolbar": {
+    "quick_actions": false,
+    "code_actions": false,
+  },
+  "minimap": {
+    "display_in": "all_editors",
+    "show": "always",
+  },
+  "show_whitespaces": "trailing",
+  "always_treat_brackets_as_autoclosed": true,
+  "soft_wrap": "editor_width",
+  "code_lens": "on",
+  "format_on_save": "on",
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1000,
     },
-    "vim": {
-        "toggle_relative_line_numbers": false
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "VSCode Dark Modern",
+  },
+  "buffer_font_fallbacks": ["Noto Color Emoji"],
+  "lsp": {
+    "markdownlint": {
+      "settings": {
+        "MD013": false,
+      },
     },
-    "icon_theme": {
-        "mode": "system",
-        "light": "Zed (Default)",
-        "dark": "Material Icon Theme"
-    },
-    "preview_tabs": {
-        "enabled": false,
-    },
-    "inline_code_actions": false,
-    "cli_default_open_behavior": "new_window",
-    "inlay_hints": {
-        "show_background": true,
-        "enabled": true,
-    },
-    "proxy": "",
-    "disable_ai": true,
-    "toolbar": {
-        "quick_actions": false,
-        "code_actions": false,
-    },
-    "minimap": {
-        "display_in": "all_editors",
-        "show": "always",
-    },
-    "show_whitespaces": "trailing",
-    "always_treat_brackets_as_autoclosed": true,
-    "soft_wrap": "editor_width",
-    "code_lens": "on",
-    "format_on_save": "on",
-    "autosave": {
-        "after_delay": {
-            "milliseconds": 1000,
-        },
-    },
-    "ui_font_size": 16,
-    "buffer_font_size": 15,
-    "theme": {
-        "mode": "system",
-        "light": "One Light",
-        "dark": "VSCode Dark Modern",
-    },
-    "buffer_font_fallbacks": ["Noto Color Emoji"],
-    "lsp": {
-        "markdownlint": {
-            "settings": {
-                "MD013": false,
-            },
-        },
-    },
+  },
 }
