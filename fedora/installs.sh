@@ -49,7 +49,11 @@ sudo dnf install -y \
     steam \
     tldr \
     vim \
-    wget
+    wget \
+    sqlite \
+    sqlite-devel \
+    sqlite-tcl \
+    sqlitebrowser
 
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
