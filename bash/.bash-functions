@@ -4,13 +4,12 @@ quick-commit() {
     local message="${1:-Auto-commit update}"
     git add .
     git commit -m "$message"
-    git push
-}
 
-quick-local-commit() {
-    local message="${1:-Auto-commit update}"
-    git add .
-    git commit -m "$message"
+    if git remote | grep -q .; then
+        git push
+    else
+        echo "No remote configured; committed locally only."
+    fi
 }
 
 sysUp() {
