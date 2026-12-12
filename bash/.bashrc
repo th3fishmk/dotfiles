@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# Stop ignoring symbols when sorting
+# If not running interactively, don't do anything
+[[ $- == *i* ]] || return
+
 export LC_COLLATE=C
 
 # Shell History
@@ -8,58 +10,58 @@ HISTSIZE=10000
 HISTFILESIZE=20000
 shopt -s histappend
 export HISTCONTROL=ignoreboth:erasedups
-if [[ ! "$PROMPT_COMMAND" =~ "history -a; history -c; history -r" ]]; then
-    PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
-fi
 
-bind '"\e[A": history-search-backward'
-bind '"\e[B": history-search-forward'
+# Prepend directories to PATH without duplicates
+prepend_path() {
+    [[ -d "$1" ]] || return
+    case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+    esac
+}
 
-# Aliases and functions
-if [ -f "$HOME/.dotfiles/bash/.bash-aliases" ]; then
+prepend_path "$HOME/.dotfiles/scripts"
+prepend_path "$HOME/.dotfiles/bin"
+export PATH
+
+# Aliases and functions (loaded after PATH is configured)
+if [[ -f "$HOME/.dotfiles/bash/.bash-aliases" ]]; then
+    # shellcheck disable=SC1091
     . "$HOME/.dotfiles/bash/.bash-aliases"
 fi
-if [ -f "$HOME/.dotfiles/bash/.bash-functions" ]; then
+if [[ -f "$HOME/.dotfiles/bash/.bash-functions" ]]; then
+    # shellcheck disable=SC1091
     . "$HOME/.dotfiles/bash/.bash-functions"
 fi
 
-# Add bin dir to path
-if [ -d "$HOME/.dotfiles/bin" ]; then
-    PATH="$HOME/.dotfiles/bin:$PATH"
-fi
-# Add script dir to path
-if [ -d "$HOME/.dotfiles/scripts" ]; then
-    PATH="$HOME/.dotfiles/scripts:$PATH"
-fi
-# Add our binaries to the path
-if [ -d "$HOME/.bins" ]; then
-    PATH="$HOME/.bins:$PATH"
-fi
-export PATH
+# Readline history search bindings
+bind '"\e[A": history-search-backward'
+bind '"\e[B": history-search-forward'
 
-# making terminal pretty
 parse_git_branch() {
-    # Fail fast if outside a git repository
-    git rev-parse --is-inside-work-tree &>/dev/null || return
+    local git_info toplevel relpath branch repo_name localpath state symbol
 
-    local branch toplevel repo_name relpath localpath state symbol
+    # Single call to verify work tree and resolve repo root + relative prefix
+    git_info=$(git rev-parse --show-toplevel --show-prefix 2>/dev/null) || return
+    toplevel=${git_info%%$'\n'*}
+    relpath=${git_info#*$'\n'}
+    [[ "$relpath" == "$toplevel" ]] && relpath=""
 
-    branch=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
-    toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || return
     repo_name=$(basename "$toplevel")
-    relpath=$(git rev-parse --show-prefix 2>/dev/null)
-
-    if [ -z "$relpath" ]; then
+    if [[ -z "$relpath" ]]; then
         localpath="${repo_name}/"
     else
         localpath="${repo_name}/${relpath}"
     fi
 
-    # Optimize tracking speed via combined porcelain status assessment
-    if ! git diff --quiet 2>/dev/null || ! git diff --quiet --cached 2>/dev/null; then
+    branch=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
+
+    # Check tracked, staged, and untracked changes in one call
+    if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
         state="dirty"
         symbol="✗"
-    elif [ -n "$(git log --branches --not --remotes 2>/dev/null)" ]; then
+    elif git rev-parse --abbrev-ref --symbolic-full-name "@{u}" >/dev/null 2>&1 &&
+        [[ "$(git rev-list --count "@{u}"..HEAD 2>/dev/null)" -gt 0 ]]; then
         state="unpushed"
         symbol="↑"
     else
@@ -67,11 +69,10 @@ parse_git_branch() {
         symbol="✓"
     fi
 
-    echo "$branch|$localpath|$state|$symbol"
+    printf '%s|%s|%s|%s\n' "$branch" "$localpath" "$state" "$symbol"
 }
 
 build_prompt() {
-    # local exit_status=$?
     local info color branch prefix state symbol
 
     info=$(parse_git_branch)
@@ -79,12 +80,12 @@ build_prompt() {
     # Base configuration: user@hostname:cwd
     PS1='\[\033[0;32m\]\u@\h\[\033[0m\]:\[\033[0;34m\]\W\[\033[0m\]'
 
-    if [ -n "$info" ]; then
+    if [[ -n "$info" ]]; then
         IFS="|" read -r branch prefix state symbol <<<"$info"
         case "$state" in
-        "dirty") color="\[\033[0;31m\]" ;;    # Red
-        "unpushed") color="\[\033[0;33m\]" ;; # Yellow
-        *) color="\[\033[0;32m\]" ;;          # Green
+        dirty) color='\[\033[0;31m\]' ;;    # Red
+        unpushed) color='\[\033[0;33m\]' ;; # Yellow
+        *) color='\[\033[0;32m\]' ;;        # Green
         esac
         PS1+=" ${color}(${branch} ${symbol} | ${prefix})\[\033[0m\]"
     fi
@@ -93,9 +94,15 @@ build_prompt() {
     PS1+=' \$ '
 }
 
-PROMPT_COMMAND="build_prompt; $PROMPT_COMMAND"
+prompt_hook() {
+    history -a
+    build_prompt
+}
 
-# More pretty stuff in the terminal
-if command -v fastfetch &>/dev/null; then
+if [[ ";${PROMPT_COMMAND:-};" != *";prompt_hook;"* ]]; then
+    PROMPT_COMMAND="prompt_hook${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+fi
+
+if [[ ${SHLVL:-1} -eq 1 ]] && command -v fastfetch &>/dev/null; then
     fastfetch
 fi

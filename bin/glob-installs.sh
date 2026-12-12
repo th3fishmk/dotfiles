@@ -15,6 +15,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 echo "--- Installing NVM, Node.js, and Global Packages ---"
 # Download and install nvm:
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
+# shellcheck disable=SC1091
 \. "$HOME/.nvm/nvm.sh"
 nvm install 24
 npm install -g pnpm@latest-11 typescript
@@ -46,7 +47,6 @@ if [ "$IS_WSL" = false ]; then
         "org.qbittorrent.qBittorrent"
         "org.videolan.VLC"
         "page.codeberg.impromptux.ytdl-gui"
-        # "page.codeberg.impromptux.ytdl-gui"com.belmoussaoui.Authenticator
     )
 
     for APP in "${APPS[@]}"; do

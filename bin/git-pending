@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
-
-# Prints the status of all the git repositories
-# Inside a folder, if no folder is indicated
-# It will default to the current directory
+shopt -s nullglob
+set -u
 
 DIR=${1:-$(pwd)}
+[[ -d "$DIR" ]] || {
+    echo "Not a directory: $DIR" >&2
+    exit 1
+}
 
 TERM_WIDTH=$(tput cols 2>/dev/null || echo 80)
+[[ "$TERM_WIDTH" =~ ^[1-9][0-9]*$ ]] || TERM_WIDTH=80
 SEPARATOR=$(printf '%*s' "$TERM_WIDTH" '' | tr ' ' '-')
+
+# Respect NO_COLOR
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+    RED=$'\033[0;31m'
+    GREEN=$'\033[0;32m'
+    YELLOW=$'\033[0;33m'
+    RESET=$'\033[0m'
+else
+    RED=""
+    GREEN=""
+    YELLOW=""
+    RESET=""
+fi
 
 echo "Scanning subdirectories in: $DIR"
 echo "$SEPARATOR"
@@ -15,8 +31,8 @@ echo "$SEPARATOR"
 for repo in "$DIR"/*/; do
     repo_name=$(basename "${repo%/}")
 
-    if [ ! -d "$repo/.git" ]; then
-        printf "%-25s | \033[0;33mNot a Git repository\033[0m\n" "$repo_name"
+    if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+        printf "%-25s | %bNot a Git repository%b\n" "$repo_name" "$YELLOW" "$RESET"
         continue
     fi
 
@@ -25,24 +41,27 @@ for repo in "$DIR"/*/; do
         statuses=()
 
         if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
-            statuses+=("\033[0;33mEmpty repository (no commits)\033[0m")
+            statuses+=("$YELLOW Empty repository (no commits)$RESET")
         else
             if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
-                statuses+=("\033[0;31mUncommitted/untracked changes\033[0m")
+                statuses+=("$RED Uncommitted/untracked changes$RESET")
             fi
-
-            if git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1; then
-                unpushed_count=$(git rev-list --count @{u}..HEAD 2>/dev/null)
+            if git -C "$repo" rev-parse --abbrev-ref --symbolic-full-name "@{u}" >/dev/null 2>&1; then
+                unpushed_count=$(git rev-list --count "@{u}"..HEAD 2>/dev/null)
                 if [ "${unpushed_count:-0}" -gt 0 ]; then
-                    statuses+=("\033[0;31mUn-pushed commits ($unpushed_count ahead)\033[0m")
+                    statuses+=("$RED Un-pushed commits ($unpushed_count ahead)$RESET")
                 fi
             fi
         fi
+
         if [ ${#statuses[@]} -eq 0 ]; then
-            status_str="\033[0;32mclean\033[0m"
+            status_str="$GREEN clean$RESET"
         else
-            IFS=", "
-            status_str="${statuses[*]}"
+            status_str=""
+            for s in "${statuses[@]}"; do
+                [[ -n "$status_str" ]] && status_str+=", "
+                status_str+="$s"
+            done
         fi
 
         printf "%-25s | %b\n" "$repo_name" "$status_str"
