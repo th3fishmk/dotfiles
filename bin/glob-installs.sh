@@ -1,34 +1,48 @@
 #!/usr/bin/env bash
 
-# Detect WSL environment
+set -Eeuo pipefail
+trap 'echo "ERROR: Command failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+
 IS_WSL=false
-if grep -qi microsoft /proc/version 2>/dev/null || [ -n "$WSL_DISTRO_NAME" ]; then
+if grep -qi microsoft /proc/version 2>/dev/null || [ -n "${WSL_DISTRO_NAME:-}" ]; then
     IS_WSL=true
     echo "=== Running in WSL environment ==="
 else
     echo "=== Running in Bare-Metal environment ==="
 fi
 
-echo "--- Installing Rust & Tauri CLI ---"
+echo "--- Installing Rust ---"
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+if [ -f "$HOME/.cargo/env" ]; then
+    # shellcheck disable=SC1091
+    source "$HOME/.cargo/env"
+else
+    echo "WARNING: Rust environment file not found."
+fi
 
-echo "--- Installing NVM, Node.js, and Global Packages ---"
-# Download and install nvm:
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
+echo "--- Installing NVM ---"
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
+# Load NVM into current shell
+export NVM_DIR="$HOME/.nvm"
 # shellcheck disable=SC1091
-\. "$HOME/.nvm/nvm.sh"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+echo "--- Installing Node.js ---"
 nvm install 24
-npm install -g pnpm@latest-11 typescript
+nvm use 24
 
-# BARE-METAL ONLY SECTION
+echo "--- Installing Global Packages ---"
+npm install -g pnpm@latest-11 typescript
+pnpm add -g @tauri-apps/cli
+
 if [ "$IS_WSL" = false ]; then
     echo "--- Bare-Metal Detected: Installing GUI Apps & Flatpaks ---"
-
     echo "--> Installing Zed Editor"
-    curl -f https://zed.dev/install.sh | sh
-
+    curl -fsSL https://zed.dev/install.sh | sh
     echo "--> Installing Brave Browser"
-    curl -fsS https://dl.brave.com/install.sh | sh
+    curl -fsSL https://dl.brave.com/install.sh | sh
+    echo "--> Configuring Flathub"
+    flatpak remote-add --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo
 
     echo "--> Installing Flatpak Packages"
     APPS=(
@@ -50,11 +64,14 @@ if [ "$IS_WSL" = false ]; then
     )
 
     for APP in "${APPS[@]}"; do
-        echo -e "\n--> Installing: $APP"
-        flatpak install -y flathub "$APP"
+        echo
+        echo "--> Installing: $APP"
+        flatpak install --or-update -y flathub "$APP"
     done
-
+    echo "--> Cleaning unused Flatpaks"
     flatpak uninstall --unused -y
 else
-    echo "--- WSL Detected: Skipping Zed Editor, Brave Browser, and Flatpak installations ---"
+
+    echo "--- WSL Detected: Skipping GUI Apps & Flatpaks ---"
 fi
+echo " All installations completed successfully!"

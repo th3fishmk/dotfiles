@@ -71,5 +71,11 @@ sudo dnf remove -y docker \
     libreoffice*
 
 echo "Installing docker"
-sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo -y
-sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin -y
+
+if [ ! -f /etc/yum.repos.d/docker-ce.repo ]; then
+    sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+else
+    echo "Docker repository already configured. Skipping."
+fi
+
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
