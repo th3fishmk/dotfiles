@@ -32,7 +32,7 @@ for repo in "$DIR"/*/; do
     repo_name=$(basename "${repo%/}")
 
     if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
-        printf "%-25s | %bNot a Git repository%b\n" "$repo_name" "$YELLOW" "$RESET"
+        printf "%-25s | %b Not a Git repository%b\n" "$repo_name" "$YELLOW" "$RESET"
         continue
     fi
 

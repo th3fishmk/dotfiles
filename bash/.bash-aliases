@@ -7,7 +7,7 @@ alias count="ls -l . | egrep -c '^-'"
 
 alias g="git"
 alias gg="git status"
-alias gl="git log --graph --oneline --decorate --all"
+alias gl='git log --graph --decorate --all --format="%C(auto)%h%d %C(cyan)%ad %C(reset)%s" --date=short'
 alias ga="git add"
 alias gaa="git add --all"
 alias gco="git checkout"
