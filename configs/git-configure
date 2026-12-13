@@ -1,26 +1,31 @@
 #!/usr/bin/env bash
+set -e
 
 echo "Configuring Git"
+git_name=""
+git_email=""
+git_branch=""
+git_editor=""
 
-read -p "Enter your full name (e.g. John Doe): " git_name
-read -p "Enter your email: " git_email
-read -p "Enter default name for branches: " git_branch
+read -rp "Enter your full name (e.g. John Doe): " git_name
+read -rp "Enter your email: " git_email
+read -rp "Enter default name for branches: " git_branch
 
-if [ -n "$git_name" ]; then
+if [[ -n "$git_name" ]]; then
     git config --global user.name "$git_name"
 fi
 
-if [ -n "$git_email" ]; then
+if [[ -n "$git_email" ]]; then
     git config --global user.email "$git_email"
 fi
 
-if [ -n "$git_branch" ]; then
+if [[ -n "$git_branch" ]]; then
     git config --global init.defaultBranch "$git_branch"
 fi
 
-read -p "Enter your preferred Git editor [nano]: " git_editor
-git_editor=${git_editor:-nano}
-git config --global core.editor "$git_editor"
+read -rp "Enter your preferred Git editor [code]: " git_editor
+git_editor=${git_editor:-code}
+git config --global core.editor "$git_editor --wait"
 
 git config --global pull.rebase true
 git config --global push.autoSetupRemote true

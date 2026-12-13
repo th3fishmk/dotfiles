@@ -20,9 +20,6 @@ else
     echo "WARNING: Rust environment file not found."
 fi
 
-echo "--- Installing Tauri CLI ---"
-cargo install tauri-cli --locked
-
 echo "--- Installing NVM ---"
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
 # Load NVM into current shell
@@ -35,7 +32,7 @@ nvm use 24
 
 echo "--- Installing Global Packages ---"
 npm install -g pnpm@latest-11 typescript
-pnpm add -D @tauri-apps/cli@latest
+pnpm add -g @tauri-apps/cli
 
 if [ "$IS_WSL" = false ]; then
     echo "--- Bare-Metal Detected: Installing GUI Apps & Flatpaks ---"

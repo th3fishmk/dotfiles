@@ -45,7 +45,13 @@ if ! command -v git &>/dev/null; then
     fi
 fi
 
-DOTFILES_DIR="$HOME/.dotfiles"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -d "$SCRIPT_DIR/fedora" && -d "$SCRIPT_DIR/bin" && -d "$SCRIPT_DIR/configs" ]]; then
+    DOTFILES_DIR="$SCRIPT_DIR"
+else
+    DOTFILES_DIR="$HOME/.dotfiles"
+fi
 
 if [ ! -d "$DOTFILES_DIR" ]; then
     echo "Cloning repository to local environment..."
@@ -65,8 +71,10 @@ fi
 echo "Figuring out which install script to run..."
 
 if command -v dnf &>/dev/null; then
+    DISTRO="fedora"
     INSTALL_SCRIPT="$DOTFILES_DIR/fedora/installs.sh"
 elif command -v apt &>/dev/null; then
+    DISTRO="ubuntu"
     INSTALL_SCRIPT="$DOTFILES_DIR/ubuntu/installs.sh"
 else
     echo "Error: Unable to detect supported package manager (dnf/apt)." >&2
@@ -82,6 +90,48 @@ else
 fi
 
 echo "Finished installing distro-specific packages."
+
+if [[ "$DISTRO" == "fedora" ]]; then
+    echo
+    INSTALL_OTHERS=""
+    read -rp "Do you want to install additional Fedora software? (y/N): " INSTALL_OTHERS
+    INSTALL_OTHERS=$(printf '%s' "$INSTALL_OTHERS" | tr '[:upper:]' '[:lower:]')
+
+    if [[ "$INSTALL_OTHERS" == "y" || "$INSTALL_OTHERS" == "yes" ]]; then
+        OTHERS_SCRIPT="$DOTFILES_DIR/fedora/others.sh"
+
+        if [ -f "$OTHERS_SCRIPT" ]; then
+            echo "Installing additional Fedora software..."
+            bash "$OTHERS_SCRIPT"
+        else
+            echo "Error: Additional software script not found at $OTHERS_SCRIPT" >&2
+            exit 1
+        fi
+    else
+        echo "Skipping additional Fedora software."
+    fi
+fi
+
+echo
+CONFIGURE_GIT=""
+read -rp "Do you want to configure Git? (y/N): " CONFIGURE_GIT
+CONFIGURE_GIT=$(printf '%s' "$CONFIGURE_GIT" | tr '[:upper:]' '[:lower:]')
+
+if [[ "$CONFIGURE_GIT" == "y" || "$CONFIGURE_GIT" == "yes" ]]; then
+    GIT_CONFIGURE="$DOTFILES_DIR/configs/git-configure"
+
+    if [ -f "$GIT_CONFIGURE" ]; then
+        echo "Configuring Git..."
+        bash "$GIT_CONFIGURE"
+    else
+        echo "Error: Git configuration script not found at $GIT_CONFIGURE" >&2
+        exit 1
+    fi
+else
+    echo "Skipping Git configuration."
+fi
+
+echo "Finished configuring Git."
 
 GLOB_INSTALLS="$DOTFILES_DIR/bin/glob-installs.sh"
 
