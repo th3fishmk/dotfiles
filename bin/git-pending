@@ -55,7 +55,7 @@ for repo in "$DIR"/*/; do
         fi
 
         if [ ${#statuses[@]} -eq 0 ]; then
-            status_str="$GREEN clean$RESET"
+            status_str="$GREEN Clean$RESET"
         else
             status_str=""
             for s in "${statuses[@]}"; do

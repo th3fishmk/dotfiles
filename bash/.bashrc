@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-echo "testing venv v0"
-
 # If not running interactively, don't do anything
 [[ $- == *i* ]] || return
 
