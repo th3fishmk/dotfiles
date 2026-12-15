@@ -32,3 +32,8 @@ git config --global push.autoSetupRemote true
 git config --global color.ui auto
 echo "Git setup complete! Current config:"
 git config --global --list
+
+read -rp "Enable push.followTags (push tags automatically)? [y/N]: " follow_tags
+if [[ "$follow_tags" =~ ^[Yy]$ ]]; then
+    git config --global push.followTags true
+fi
