@@ -32,6 +32,7 @@ nvm use 24
 
 echo "--- Installing Global Packages ---"
 npm install -g pnpm@latest-11 typescript
+pnpm setup
 pnpm add -g @tauri-apps/cli
 
 if [ "$IS_WSL" = false ]; then

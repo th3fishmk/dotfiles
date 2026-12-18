@@ -53,7 +53,12 @@ sudo dnf install -y \
     sqlite \
     sqlite-devel \
     sqlite-tcl \
-    sqlitebrowser
+    sqlitebrowser \
+    syncthing \
+    dotnet-sdk-10.0 \
+    aspnetcore-runtime-10.0 \
+    dotnet-sdk-8.0 \
+    aspnetcore-runtime-8.0
 
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -79,3 +84,26 @@ else
 fi
 
 sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+echo "Enabling system services"
+target_user="${SUDO_USER:-$USER}"
+unit="syncthing@${target_user}.service"
+
+if command -v systemctl >/dev/null 2>&1 && systemctl cat "syncthing@.service" >/dev/null 2>&1; then
+    sudo systemctl daemon-reload || true
+    sudo systemctl reset-failed "$unit" >/dev/null 2>&1 || true
+
+    if systemctl is-enabled "$unit" >/dev/null 2>&1; then
+        # Recreate/re-apply the enabled unit state without aborting on failure
+        sudo systemctl reenable "$unit" || sudo systemctl enable "$unit" || true
+    else
+        sudo systemctl enable "$unit" || true
+    fi
+
+    # Start/restart without failing the installer if Syncthing exits non-zero
+    if ! sudo systemctl restart "$unit"; then
+        echo "Warning: $unit is enabled, but failed to start (check journalctl -u $unit)" >&2
+    fi
+else
+    echo "Skipping $unit (systemd unit not available)"
+fi
